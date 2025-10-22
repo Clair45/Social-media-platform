@@ -1,0 +1,98 @@
+
+<!-- 顶部导航 -->
+<view class="header">
+  <view class="logo">
+    <text class="logo-icon">🐉</text>
+    <text class="logo-text">神兽朋友圈</text>
+  </view>
+  <text class="subtitle">企鹅岛专属社交平台</text>
+</view>
+
+<!-- 导航标签 -->
+<view class="nav-tabs">
+  <view class="nav-tab {{currentTab === 0 ? 'active' : ''}}" bindtap="switchTab" data-tab="0">朋友圈</view>
+  <view class="nav-tab {{currentTab === 1 ? 'active' : ''}}" bindtap="switchTab" data-tab="1">发现</view>
+  <view class="nav-tab {{currentTab === 2 ? 'active' : ''}}" bindtap="switchTab" data-tab="2">消息</view>
+  <view class="nav-tab {{currentTab === 3 ? 'active' : ''}}" bindtap="switchTab" data-tab="3">我</view>
+</view>
+
+<!-- 发布动态区域 -->
+<view class="post-box">
+  <textarea class="post-input" placeholder="神兽们，分享你的岛上趣事吧..." value="{{postContent}}" bindinput="onInput"></textarea>
+  <view class="post-actions">
+    <view class="action-btn" bindtap="addImage">
+      <text class="icon">📷</text>
+      <text>图片</text>
+    </view>
+    <view class="action-btn" bindtap="addEmoji">
+      <text class="icon">😊</text>
+      <text>表情</text>
+    </view>
+    <button class="post-btn" bindtap="publishPost">发布</button>
+  </view>
+</view>
+
+<!-- 动态列表 -->
+<view class="feed-list">
+  <block wx:for="{{posts}}" wx:key="id">
+    <view class="post-item">
+      <!-- 动态头部 -->
+      <view class="post-header">
+        <image class="avatar" src="{{item.avatar}}"></image>
+        <view class="user-info">
+          <text class="username">{{item.username}}</text>
+          <text class="post-time">{{item.time}}</text>
+        </view>
+      </view>
+      
+      <!-- 动态内容 -->
+      <view class="post-content">{{item.content}}</view>
+      
+      <!-- 动态图片 -->
+      <block wx:if="{{item.image}}">
+        <image class="post-image" src="{{item.image}}" mode="widthFix"></image>
+      </block>
+      
+      <!-- 动态统计 -->
+      <view class="post-stats">
+        <text>👍 {{item.likes}} 赞</text>
+        <text>💬 {{item.comments.length}} 评论</text>
+      </view>
+      
+      <!-- 动态操作 -->
+      <view class="post-actions-bottom">
+        <view class="action-btn-bottom {{item.liked ? 'liked' : ''}}" bindtap="likePost" data-id="{{item.id}}">
+          <text class="icon">👍</text>
+          <text>赞</text>
+        </view>
+        <view class="action-btn-bottom" bindtap="toggleComment" data-id="{{item.id}}">
+          <text class="icon">💬</text>
+          <text>评论</text>
+        </view>
+        <view class="action-btn-bottom">
+          <text class="icon">🔄</text>
+          <text>分享</text>
+        </view>
+      </view>
+      
+      <!-- 评论区域 -->
+      <view class="comment-section" wx:if="{{item.showComments}}">
+        <view class="comment-list">
+          <block wx:for="{{item.comments}}" wx:key="index">
+            <view class="comment-item">
+              <image class="comment-avatar" src="{{item.avatar}}"></image>
+              <view class="comment-content">
+                <text class="comment-username">{{item.username}}: </text>
+                <text class="comment-text">{{item.text}}</text>
+              </view>
+            </view>
+          </block>
+        </view>
+        <view class="comment-input">
+          <input class="comment-input-field" placeholder="写评论..." value="{{item.newComment}}" bindinput="onCommentInput" data-id="{{item.id}}"/>
+          <button class="comment-btn" bindtap="addComment" data-id="{{item.id}}">发送</button>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
