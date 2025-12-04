@@ -1,7 +1,17 @@
 Page({
+  // ✅ 第一步：添加 onLoad，用于初始化 myPosts（只包含孙悟空的动态）
+  onLoad: function () {
+    const myPosts = this.data.posts.filter(post => post.username === '孙悟空');
+    this.setData({
+      myPosts: myPosts
+    });
+  },
   data: {
     currentTab: 0,
+    currentUser: '孙悟空',
     postContent: '',
+    tempImages: [], // 新增：存放用户选择待上传的图片临时路径
+    myPosts: [ /* 只有孙悟空的动态 */ ],
     posts: [
       {
         id: 1,
@@ -45,19 +55,6 @@ Page({
           }
         ],
         newComment: ''
-      },
-      {
-        id: 3,
-        username: '杨戬',
-        avatar: '/images/yangjian.jpg',
-        time: '昨天',
-        content: '和哮天犬在度假，这家伙看到海太兴奋了，直接跳进去游泳，结果被浪打翻了！🐕‍🦺🌊 #度假时光 #哮天犬的快乐',
-        image: '/images/vacation.jpg',
-        likes: 35,
-        liked: false,
-        showComments: false,
-        comments: [],
-        newComment: ''
       }
     ]
   },
@@ -89,22 +86,29 @@ Page({
 
     const newPost = {
       id: Date.now(),
-      username: '我',
-      avatar: '/images/my-avatar.jpg',
+      username: '孙悟空',
+      avatar: '/images/sunwukong.jpg',
       time: '刚刚',
       content: this.data.postContent,
-      image: '',
+      // 如果有图片则传数组，可优化为单个 string 或 array
+      // image: this.data.tempImages.length > 0 ? this.data.tempImages : '', 
       likes: 0,
       liked: false,
       showComments: false,
       comments: [],
-      newComment: ''
+      newComment: '',
+      images: this.data.tempImages // ✅ 新增字段，用于存放图片路径数组
     };
 
-    this.setData({
-      posts: [newPost, ...this.data.posts],
-      postContent: ''
-    });
+    // 清空临时图片
+    const newTempImages = [];
+
+    const newPosts = [newPost, ...this.data.posts];
+    this.updatePostsAndMyPosts(newPosts); // 同步到我的以及朋友圈
+    // postContent 不在 posts 里，需单独设置
+    this.setData({ postContent: '',
+                   tempImages: newTempImages
+    }); 
 
     wx.showToast({
       title: '发布成功',
@@ -114,9 +118,25 @@ Page({
 
   // 添加图片
   addImage: function() {
-    wx.showToast({
-      title: '图片功能开发中',
-      icon: 'none'
+    const that = this;
+    wx.chooseMedia({
+      count: 9, // 最多选择9张
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'], // 相册和拍照
+      success(res) {
+        const tempFilePaths = res.tempFiles.map(file => file.tempFilePath);
+        const newTempImages = [...that.data.tempImages, ...tempFilePaths];
+        that.setData({
+          tempImages: newTempImages
+        });
+      },
+      fail(err) {
+        console.error('选择图片失败：', err);
+        wx.showToast({
+          title: '选择图片失败',
+          icon: 'none'
+        });
+      }
     });
   },
 
@@ -141,8 +161,9 @@ Page({
       }
       return post;
     });
-
-    this.setData({ posts });
+    // this.setData({ posts });
+    // 同时更新 posts 和 myPosts
+    this.updatePostsAndMyPosts(posts); 
   },
 
   // 切换评论显示
@@ -157,8 +178,9 @@ Page({
       }
       return post;
     });
+    this.updatePostsAndMyPosts(posts); // 同时更新
 
-    this.setData({ posts });
+    // this.setData({ posts });
   },
 
   // 评论输入
@@ -185,8 +207,8 @@ Page({
     const posts = this.data.posts.map(post => {
       if (post.id === postId && post.newComment.trim()) {
         const newComment = {
-          username: '我',
-          avatar: '/images/my-avatar.jpg',
+          username: '孙悟空',
+          avatar: '/images/sunwukong.jpg',
           text: post.newComment
         };
         
@@ -198,7 +220,58 @@ Page({
       }
       return post;
     });
+    this.updatePostsAndMyPosts(posts); // ✅ 同时更新
 
-    this.setData({ posts });
+    // this.setData({ posts });
+  },
+
+  // 点击用户头像（预留跳转个人空间）
+  navigateToAvatar(e) {
+    const user = e.currentTarget.dataset.user;
+    console.log('点击头像，进入用户：', user);
+    // TODO: 可跳转到用户个人主页
+  },
+
+  // 点击用户信息区域（浏览动态内容，不跳转）
+  navigateToProfile(e) {
+    // 默认不跳转，只用于展示
+  },
+
+  // 统一更新 posts 和 myPosts 的方法
+  updatePostsAndMyPosts: function(newPosts) {
+    this.setData({
+      posts: newPosts,
+      myPosts: newPosts.filter(post => post.username === '孙悟空') // 只包含孙悟空的动态
+    });
+  },    
+  // 点击临时图片（tempImages中的图片）放大预览
+  previewTempImage: function(e) {
+    const src = e.currentTarget.dataset.src; // 获取点击的图片路径
+    const urls = e.currentTarget.dataset.urls; // 该动态的全部图片数组
+    wx.previewImage({
+      current: src,                // 当前显示的图片
+      urls:urls
+      // urls: this.data.tempImages   // 所有可预览的图片（即 tempImages 数组）
+    });
+  },
+  // 点击发布后的图片，放大预览
+  previewPostImage: function(e) {
+    const current = e.currentTarget.dataset.current;
+    const urls = e.currentTarget.dataset.urls;
+    wx.previewImage({
+      current: current,
+      urls: urls
+    });
+  },
+  // 删除某张临时图片（通过索引）
+  deleteTempImage: function(e) {
+    const index = e.currentTarget.dataset.index; // 获取要删除的图片索引
+    const tempImages = [...this.data.tempImages]; // 拷贝原数组
+    tempImages.splice(index, 1); // 删除指定索引的图片
+    this.setData({
+      tempImages: tempImages // 更新数据
+    });
   }
+
 });
+

@@ -11,14 +11,37 @@
 <!-- 导航标签 -->
 <view class="nav-tabs">
   <view class="nav-tab {{currentTab === 0 ? 'active' : ''}}" bindtap="switchTab" data-tab="0">朋友圈</view>
-  <view class="nav-tab {{currentTab === 1 ? 'active' : ''}}" bindtap="switchTab" data-tab="1">发现</view>
-  <view class="nav-tab {{currentTab === 2 ? 'active' : ''}}" bindtap="switchTab" data-tab="2">消息</view>
   <view class="nav-tab {{currentTab === 3 ? 'active' : ''}}" bindtap="switchTab" data-tab="3">我</view>
 </view>
 
-<!-- 发布动态区域 -->
-<view class="post-box">
+<!-- 仅当点击“我的”（currentTab === 3）时，才显示发布动态区域 -->
+<view class="post-box" wx:if="{{currentTab === 3}}">
   <textarea class="post-input" placeholder="神兽们，分享你的岛上趣事吧..." value="{{postContent}}" bindinput="onInput"></textarea>
+  <!-- 图片选择与预览区域 -->
+  <view class="image-preview-container" wx:if="{{tempImages.length > 0}}">
+    <!-- tempImages 临时数组，存放用户选择的图片临时路径（微信小程序通过 wx.chooseMedia 获取）。 -->
+    <block wx:for="{{tempImages}}" wx:key="index">
+      <view class="preview-item">
+        <image 
+          class="preview-image" 
+          src="{{item}}" 
+          mode="aspectFill"
+          bindtap="previewTempImage"  
+          data-src="{{item}}"      
+          data-urls="{{tempImages}}"   
+        />
+        <!-- 新增：删除按钮 -->
+        <view 
+          class="delete-image-btn" 
+          bindtap="deleteTempImage" 
+          data-index="{{index}}"
+        >
+          ❌
+        </view>
+      </view>
+    </block>
+  </view>
+
   <view class="post-actions">
     <view class="action-btn" bindtap="addImage">
       <text class="icon">📷</text>
@@ -34,11 +57,14 @@
 
 <!-- 动态列表 -->
 <view class="feed-list">
-  <block wx:for="{{posts}}" wx:key="id">
+  <block wx:for="{{currentTab === 3 ? myPosts : posts}}" wx:key="id">
     <view class="post-item">
       <!-- 动态头部 -->
-      <view class="post-header">
-        <image class="avatar" src="{{item.avatar}}"></image>
+      <!-- 用户信息区域，点击头像进入个人空间（预留） -->
+      <view class="post-header" bindtap="navigateToProfile" data-user="{{item.username}}">
+        <image class="avatar" src="{{item.avatar}}" bindtap="navigateToAvatar" data-user="{{item.username}}" catchtap="true"></image>
+      <!-- <view class="post-header">
+        <image class="avatar" src="{{item.avatar}}"></image> -->
         <view class="user-info">
           <text class="username">{{item.username}}</text>
           <text class="post-time">{{item.time}}</text>
@@ -47,10 +73,30 @@
       
       <!-- 动态内容 -->
       <view class="post-content">{{item.content}}</view>
-      
-      <!-- 动态图片 -->
+
+
+      <!-- 动态图片（循环展示所有图片） -->
+      <!-- 兼容旧数据：item.image（字符串，单图） -->
       <block wx:if="{{item.image}}">
         <image class="post-image" src="{{item.image}}" mode="widthFix"></image>
+      </block>
+      <!-- 兼容新数据：上传的图片item.images（数组，多图） -->
+      <block wx:if="{{item.images && item.images.length > 0}}">
+        <view class="grid-image-container">
+          <block wx:for="{{item.images}}" wx:for-item="img" wx:for-index="imgIdx"   wx:key="index">
+            <view class="grid-image-item">
+              <image 
+              class="grid-image" 
+              src="{{img}}" 
+              mode="widthFix" 
+              style="margin-bottom: 10px;"
+              bindtap="previewPostImage" 
+              data-current="{{img}}" 
+              data-urls="{{item.images}}"
+              />
+            </view>
+          </block>
+        </view>
       </block>
       
       <!-- 动态统计 -->
